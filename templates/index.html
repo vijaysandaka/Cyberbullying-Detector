@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cyberbullying Detection</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+      font-family: 'Segoe UI', sans-serif;
+      overflow-x: hidden;
+      animation: bgMove 10s ease-in-out infinite alternate;
+    }
+    @keyframes bgMove {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+    .glass-card {
+      backdrop-filter: blur(16px) saturate(180%);
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 30px;
+      box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.25);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      padding: 2.5rem 2rem;
+      margin-top: 40px;
+      transition: transform 0.3s cubic-bezier(.4,2,.6,1), box-shadow 0.3s;
+      position: relative;
+      z-index: 2;
+    }
+    .glass-card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 20px 60px 0 rgba(31, 38, 135, 0.30);
+    }
+    h2 {
+      background: linear-gradient(90deg, #6c5ce7, #fd79a8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-fill-color: transparent;
+      font-weight: 700;
+      letter-spacing: 1px;
+      animation: fadeInDown 1s;
+    }
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #inputText {
+      background: rgba(255,255,255,0.7);
+      border-radius: 12px;
+      border: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      transition: box-shadow 0.2s;
+      font-size: 1.1rem;
+      resize: none;
+    }
+    #inputText:focus {
+      box-shadow: 0 4px 16px rgba(108,92,231,0.15);
+      outline: none;
+    }
+    #analyzeBtn {
+      background: linear-gradient(90deg, #6c5ce7, #00b894);
+      border: none;
+      border-radius: 25px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(108,92,231,0.15);
+      transition: background 0.3s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+    }
+    #analyzeBtn::after {
+      content: '';
+      position: absolute;
+      left: -75%;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background: rgba(255,255,255,0.2);
+      transform: skewX(-20deg);
+      transition: left 0.5s;
+      z-index: 0;
+    }
+    #analyzeBtn:hover {
+      background: linear-gradient(90deg, #00b894, #6c5ce7);
+      transform: scale(1.05);
+    }
+    #analyzeBtn:hover::after {
+      left: 120%;
+    }
+    #resultSection {
+      animation: fadeInUp 1s;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.5);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      padding: 1.5rem 1rem;
+      margin-top: 1.5rem;
+      transition: box-shadow 0.3s;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #chartContainer {
+      width: 320px;
+      margin: auto;
+      margin-top: 1.2rem;
+      animation: fadeIn 1.2s;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    /* Lottie background tweaks */
+    #bg-animation {
+      pointer-events: none;
+      opacity: 0.7;
+      filter: blur(1.5px) brightness(1.1);
+      animation: bgFade 8s infinite alternate;
+    }
+    @keyframes bgFade {
+      from { opacity: 0.6; }
+      to { opacity: 0.85; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Lottie Background -->
+<div id="bg-animation" style="position: fixed; width: 100vw; height: 100vh; z-index: -1;">
+  <lottie-player src="https://assets5.lottiefiles.com/packages/lf20_49rdyysj.json" background="transparent" speed="1" loop autoplay></lottie-player>
+</div>
+
+<div class="container py-5">
+  <div class="glass-card mx-auto col-lg-8 text-center">
+    <h2 class="mb-4">Cyberbullying Detector</h2>
+    <textarea id="inputText" class="form-control mb-3" rows="5" placeholder="Paste tweet or text here..."></textarea>
+    <button id="analyzeBtn" class="btn btn-primary px-4 py-2">Analyze</button>
+
+    <div class="mt-4" id="resultSection" style="display:none;">
+      <h4>Prediction: <span id="predictionText" class="fw-bold"></span></h4>
+      <p>Confidence: <span id="confidenceScore"></span>%</p>
+      <div id="chartContainer">
+        <canvas id="probabilityChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+  $('#analyzeBtn').click(function() {
+    const input = $('#inputText').val();
+    if (!input.trim()) return alert('Please enter some text.');
+
+    $('#resultSection').hide();
+    $.ajax({
+      url: '/predict',
+      type: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify({ text: input }),
+      success: function(res) {
+        $('#predictionText').text(res.prediction);
+        $('#confidenceScore').text(res.confidence);
+        showChart(res.labels, res.probabilities);
+        $('#resultSection').fadeIn();
+      }
+    });
+  });
+
+  let chart;
+  function showChart(labels, data) {
+    if (chart) chart.destroy();
+    const ctx = document.getElementById('probabilityChart');
+    chart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: data,
+          backgroundColor: ['#6c5ce7', '#fd79a8', '#00cec9', '#fab1a0', '#ffeaa7', '#55efc4']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom' },
+          title: { display: true, text: 'Prediction Probabilities' }
+        }
+      }
+    });
+  }
+</script>
+
+</body>
+</html>
